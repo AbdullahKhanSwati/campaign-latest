@@ -57,13 +57,13 @@ app.use((req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`📡 API Base URL: http://localhost:${PORT}/api/v1`);
-  console.log(`🔗 Test endpoint: http://localhost:${PORT}/`);
-});
+// app.listen(PORT, () => {
+//   console.log(`🚀 Server running on port ${PORT}`);
+//   console.log(`📡 API Base URL: http://localhost:${PORT}/api/v1`);
+//   console.log(`🔗 Test endpoint: http://localhost:${PORT}/`);
+// });
 
-// export const handler = serverless(app);
-// export default app;
+export const handler = serverless(app);
+export default app;
 
 
