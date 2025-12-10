@@ -11,9 +11,9 @@
   "main": "nodemon index.js",
 
   "scripts": {
-
+    "start": "node Api/index.js",
+    "dev": "nodemon Api/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
-
   },
 
   "keywords": [],

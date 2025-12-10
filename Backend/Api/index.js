@@ -131,6 +131,15 @@ app.use((req, res) => {
   });
 });
 
-// ❌ Don't use app.listen()
-// ✔ Export only app for Vercel
+// Export for Vercel serverless function
+// Vercel will automatically handle this as a serverless function
 export default app;
+
+// For local development, you can uncomment this:
+// const PORT = process.env.PORT || 5000;
+// if (process.env.NODE_ENV !== 'production') {
+//   app.listen(PORT, () => {
+//     console.log(`🚀 Server running on port ${PORT}`);
+//     console.log(`📡 API Base URL: http://localhost:${PORT}/api/v1`);
+//   });
+// }
