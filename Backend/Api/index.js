@@ -63,7 +63,7 @@ app.use((req, res) => {
 //   console.log(`🔗 Test endpoint: http://localhost:${PORT}/`);
 // });
 
-export const handler = serverless(app);
+// export const handler = serverless(app);
 export default app;
 
 
