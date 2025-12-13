@@ -88,6 +88,7 @@
 import csv from "csv-parser";
 import fs from "fs";
 import path from "path";
+import { PassThrough } from "stream";
 import XLSX from "xlsx";
 import { createCampaignQuery, getCampaignsByUserIdQuery } from "../queries/campaignQueries.js";
 import Voter from "../Models/VoterModel.js"; // ✅ Make sure to adjust path if needed
@@ -99,21 +100,50 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let lastGeocodeRequestTime = 0;
 const MIN_REQUEST_INTERVAL = 1200; // 1.2 seconds between requests (Nominatim allows 1 per second)
 
-const parseCSVFile = (filePath) => {
+// Check if we're on Vercel (serverless environment)
+const isVercel = process.env.VERCEL === "1";
+
+const parseCSVFile = (filePathOrBuffer) => {
   return new Promise((resolve, reject) => {
     const parsedRows = [];
-    fs.createReadStream(filePath)
-      .pipe(csv())
-      .on("data", (row) => {
-        parsedRows.push(row);
-      })
-      .on("end", () => resolve(parsedRows))
-      .on("error", (error) => reject(error));
+    
+    // Handle both file path (local) and buffer (Vercel)
+    if (Buffer.isBuffer(filePathOrBuffer)) {
+      // Vercel: Parse from buffer using csv-parser
+      const bufferStream = new PassThrough();
+      bufferStream.end(filePathOrBuffer);
+      
+      bufferStream
+        .pipe(csv())
+        .on("data", (row) => {
+          parsedRows.push(row);
+        })
+        .on("end", () => resolve(parsedRows))
+        .on("error", (error) => reject(error));
+    } else {
+      // Local: Parse from file path
+      fs.createReadStream(filePathOrBuffer)
+        .pipe(csv())
+        .on("data", (row) => {
+          parsedRows.push(row);
+        })
+        .on("end", () => resolve(parsedRows))
+        .on("error", (error) => reject(error));
+    }
   });
 };
 
-const parseExcelFile = (filePath) => {
-  const workbook = XLSX.readFile(filePath);
+const parseExcelFile = (filePathOrBuffer) => {
+  let workbook;
+  
+  if (Buffer.isBuffer(filePathOrBuffer)) {
+    // Vercel: Parse from buffer
+    workbook = XLSX.read(filePathOrBuffer, { type: 'buffer' });
+  } else {
+    // Local: Parse from file path
+    workbook = XLSX.readFile(filePathOrBuffer);
+  }
+  
   const firstSheetName = workbook.SheetNames[0];
 
   if (!firstSheetName) {
@@ -132,14 +162,17 @@ const parseUploadedFile = async (file) => {
   const extension = path.extname(file.originalname).toLowerCase();
   const mimetype = file.mimetype;
 
+  // Get file data - use buffer for Vercel, path for local
+  const fileData = isVercel ? file.buffer : file.path;
+
   if (extension === ".csv" || mimetype === "text/csv") {
-    return parseCSVFile(file.path);
+    return parseCSVFile(fileData);
   }
 
   if (extension === ".xlsx" || extension === ".xls" ||
       mimetype === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
       mimetype === "application/vnd.ms-excel") {
-    return parseExcelFile(file.path);
+    return parseExcelFile(fileData);
   }
 
   throw new Error("Unsupported file format");
@@ -312,14 +345,19 @@ export const createCampaign = async (req, res) => {
       });
     }
 
-    console.log("📂 File detected at:", req.file.path);
+    const fileInfo = isVercel ? `memory buffer (${req.file.size} bytes)` : req.file.path;
+    console.log("📂 File detected:", fileInfo);
 
     // 💾 Create campaign entry first
+    // For Vercel, we don't save file path (using memory storage)
+    // For local, save the file path
+    const csvFile = isVercel ? `memory-${Date.now()}-${req.file.originalname}` : req.file.path;
+    
     const campaignData = {
       type,
       electionDate,
       city,
-      csvFile: req.file.path,
+      csvFile: csvFile,
       userId,
     };
 

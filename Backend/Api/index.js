@@ -22,6 +22,21 @@
 //   // Server will still start, but database operations will fail
 // });
 
+// // Monitor mongoose connection events
+// mongoose.connection.on('connected', () => {
+//   console.log('✅ Mongoose connection event: CONNECTED');
+//   console.log(`📊 readyState: ${mongoose.connection.readyState}`);
+// });
+
+// mongoose.connection.on('error', (err) => {
+//   console.error('❌ Mongoose connection event: ERROR', err);
+// });
+
+// mongoose.connection.on('disconnected', () => {
+//   console.log('⚠️ Mongoose connection event: DISCONNECTED');
+//   console.log(`📊 readyState: ${mongoose.connection.readyState}`);
+// });
+
 // // Routes
 // app.use("/api/v1/user", UserRoutes);
 // app.use("/api/v1/campaign", CampaignRoutes);
@@ -31,10 +46,25 @@
 
 // // Root route
 // app.get('/',(req,res)=>{
+//     // Check connection state properly
+//     const readyState = mongoose.connection.readyState;
+//     const stateNames = {
+//         0: "Disconnected",
+//         1: "Connected", 
+//         2: "Connecting",
+//         3: "Disconnecting"
+//     };
+    
+//     const dbStatus = stateNames[readyState] || `Unknown (${readyState})`;
+    
+//     // Log for debugging
+//     console.log(`[Root Route] DB readyState: ${readyState} (${dbStatus})`);
+    
 //     res.send({
 //        message:"Welcome to Campaign Helper API",
 //        status: "Server is running",
-//        database: mongoose.connection.readyState === 1 ? "Connected" : "Disconnected"
+//        database: dbStatus,
+//        readyState: readyState
 //     })
 // })
 
@@ -57,16 +87,14 @@
 // });
 
 // // Start server
-// // app.listen(PORT, () => {
-// //   console.log(`🚀 Server running on port ${PORT}`);
-// //   console.log(`📡 API Base URL: http://localhost:${PORT}/api/v1`);
-// //   console.log(`🔗 Test endpoint: http://localhost:${PORT}/`);
-// // });
+// app.listen(PORT, () => {
+//   console.log(`🚀 Server running on port ${PORT}`);
+//   console.log(`📡 API Base URL: http://localhost:${PORT}/api/v1`);
+//   console.log(`🔗 Test endpoint: http://localhost:${PORT}/`);
+// });
 
-// export const handler = serverless(app);
-// export default app;
-
-
+// // export const handler = serverless(app);
+// // export default app;
 
 
 
@@ -74,10 +102,12 @@
 
 
 
+import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import express from "express";
 import mongoose from "mongoose";
+import serverless from "serverless-http";
+
 import connectDb from "../config/db.js";
 
 import UserRoutes from "../Routes/UserRoute.js";
@@ -86,17 +116,16 @@ import VoterRoutes from "../Routes/VoterRoute.js";
 import CanvassingRoutes from "../Routes/CanvassingRoute.js";
 import VolunteerRoutes from "../Routes/VolunteerRoute.js";
 
-dotenv.config();
+dotenv.config(); // MUST be at top
+
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Database connection
-connectDb().catch((error) => {
-  console.error("Failed to connect to database:", error);
-});
+// DB Connection
+connectDb();
 
 // Routes
 app.use("/api/v1/user", UserRoutes);
@@ -107,23 +136,15 @@ app.use("/api/v1/volunteer", VolunteerRoutes);
 
 // Root route
 app.get("/", (req, res) => {
-  res.send({
+  res.json({
     message: "Welcome to Campaign Helper API",
     status: "Server is running",
-    database: mongoose.connection.readyState === 1 ? "Connected" : "Disconnected",
+    database:
+      mongoose.connection.readyState === 1 ? "Connected" : "Disconnected",
   });
 });
 
-// Error handler
-app.use((err, req, res, next) => {
-  console.error("Error:", err);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || "Internal server error",
-  });
-});
-
-// 404 Handler
+// 404
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -131,15 +152,8 @@ app.use((req, res) => {
   });
 });
 
-// Export for Vercel serverless function
-// Vercel will automatically handle this as a serverless function
+// ❗ THIS is required for Vercel
+export const handler = serverless(app);
 export default app;
 
-// For local development, you can uncomment this:
-// const PORT = process.env.PORT || 5000;
-// if (process.env.NODE_ENV !== 'production') {
-//   app.listen(PORT, () => {
-//     console.log(`🚀 Server running on port ${PORT}`);
-//     console.log(`📡 API Base URL: http://localhost:${PORT}/api/v1`);
-//   });
-// }
+

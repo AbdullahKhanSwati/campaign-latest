@@ -11,9 +11,13 @@
   "main": "nodemon index.js",
 
   "scripts": {
+
     "start": "node Api/index.js",
+
     "dev": "nodemon Api/index.js",
+
     "test": "echo \"Error: no test specified\" && exit 1"
+
   },
 
   "keywords": [],
@@ -41,6 +45,8 @@
     "multer": "^2.0.2",
 
     "nodemailer": "^7.0.9",
+
+    "serverless-http": "^4.0.0",
 
     "xlsx": "^0.18.5"
 
