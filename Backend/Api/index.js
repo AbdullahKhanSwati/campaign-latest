@@ -144,16 +144,13 @@ app.get("/", (req, res) => {
   });
 });
 
-// 404
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route ${req.method} ${req.path} not found`,
-  });
-});
 
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`server is running on port ${PORT}`)
+});
 // ❗ THIS is required for Vercel
-export const handler = serverless(app);
+// export const handler = serverless(app);
 export default app;
 
 
