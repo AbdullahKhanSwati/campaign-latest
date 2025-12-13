@@ -4,12 +4,10 @@ import mongoose from "mongoose";
 const connectDb = async()=>{
 try {
     const conn = await mongoose.connect(process.env.MONGO_URL);
-    console.log(`✅ Connected to database successfully`);
-    console.log(`📊 Database readyState: ${mongoose.connection.readyState}`);
-    console.log(`🔗 Database host: ${conn.connection.host}`);
+    console.log(`connected to database successfull`);
 
 } catch (error) {
-    console.log(`❌ Database connection error:`, error);
+    console.log(error);
 }
 
 }
